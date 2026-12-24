@@ -26,6 +26,8 @@ import {
   type ToolDiscoveryProvider,
 } from "./tool-invoker";
 import { ExecutionToolError } from "./errors";
+import { scriptNameFromPath } from "./script-path";
+import { makeScriptRunner, withScriptOutput, type ScriptOutput } from "./scripts";
 import { buildExecuteDescription } from "./description";
 
 // ---------------------------------------------------------------------------
@@ -339,15 +341,39 @@ const readOptionalOffset = (value: unknown, toolName: string): number | Executio
   return Math.floor(value);
 };
 
-const makeFullInvoker = (
+const makeFullInvoker = <E extends Cause.YieldableError>(
   executor: Executor,
+  codeExecutor: CodeExecutor<E>,
   invokeOptions: InvokeOptions,
   toolDiscoveryProvider: ToolDiscoveryProvider,
-  onConnectedToolCall?: (path: string) => void,
+  onConnectedToolCall: (path: string) => void,
+  scriptOutput: ScriptOutput,
+  /** The scripts already running above this invoker, outermost first. */
+  callers: readonly string[] = [],
 ): SandboxToolInvoker => {
   const base = makeExecutorToolInvoker(executor, { invokeOptions, onConnectedToolCall });
+  const runScript = makeScriptRunner({
+    scripts: executor.scripts,
+    codeExecutor,
+    output: scriptOutput,
+    callers,
+    // The script gets an invoker built from the same parts, so its tool calls
+    // meet the same policies and the same approval handler as the caller's.
+    invokerFor: (nextCallers) =>
+      makeFullInvoker(
+        executor,
+        codeExecutor,
+        invokeOptions,
+        toolDiscoveryProvider,
+        onConnectedToolCall,
+        scriptOutput,
+        nextCallers,
+      ),
+  });
   return {
     invoke: ({ path, args }) => {
+      const scriptName = scriptNameFromPath(path);
+      if (scriptName !== undefined) return runScript(scriptName, args);
       if (path === "search") {
         if (!isRecord(args)) {
           return Effect.fail(
@@ -721,14 +747,18 @@ export const createExecutionEngine = <E extends Cause.YieldableError = CodeExecu
       });
 
     const toolPaths: string[] = [];
+    const scriptOutput: ScriptOutput = { output: [], logs: [] };
     const invoker = makeFullInvoker(
       executor,
+      codeExecutor,
       { onElicitation: elicitationHandler },
       toolDiscoveryProvider,
       (path) => toolPaths.push(path),
+      scriptOutput,
     );
     fiber = yield* Effect.forkDetach(
       codeExecutor.execute(code, invoker).pipe(
+        Effect.map((result) => withScriptOutput(result, scriptOutput)),
         Effect.map((result) => (toolPaths.length === 0 ? result : { ...result, toolPaths })),
         Effect.withSpan("executor.code.exec"),
       ),
@@ -858,15 +888,19 @@ export const createExecutionEngine = <E extends Cause.YieldableError = CodeExecu
       "mcp.execute.code_length": code.length,
     });
     const toolPaths: string[] = [];
+    const scriptOutput: ScriptOutput = { output: [], logs: [] };
     const invoker = makeFullInvoker(
       executor,
+      codeExecutor,
       {
         onElicitation: options.onElicitation,
       },
       toolDiscoveryProvider,
       (path) => toolPaths.push(path),
+      scriptOutput,
     );
     const result = yield* codeExecutor.execute(code, invoker).pipe(
+      Effect.map((result) => withScriptOutput(result, scriptOutput)),
       Effect.map((result) => (toolPaths.length === 0 ? result : { ...result, toolPaths })),
       Effect.withSpan("executor.code.exec"),
     );

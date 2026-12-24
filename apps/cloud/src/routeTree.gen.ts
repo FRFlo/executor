@@ -18,6 +18,7 @@ import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesArtifactsRouteIm
 import { Route as BillingRouteImport } from './routes/app/billing'
 import { Route as OrgRouteImport } from './routes/app/org'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRouteImport } from './../../../packages/react/src/routes/policies'
+import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteImport } from './../../../packages/react/src/routes/scripts'
 import { Route as SecretsRouteImport } from './routes/app/secrets'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteImport } from './../../../packages/react/src/routes/toolkits'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRouteImport } from './../../../packages/react/src/routes/tools'
@@ -28,6 +29,7 @@ import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesConnectDotintegr
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotnamespaceRouteImport } from './../../../packages/react/src/routes/integrations.$namespace'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotbrowseRouteImport } from './../../../packages/react/src/routes/integrations.browse'
 import { Route as ResumeDotexecutionIdRouteImport } from './routes/app/resume.$executionId'
+import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRouteImport } from './../../../packages/react/src/routes/scripts.$scriptName'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRouteImport } from './../../../packages/react/src/routes/toolkits.$toolkitSlug'
 import { Route as DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotaddDotpluginKeyRouteImport } from './../../../packages/react/src/routes/integrations.add.$pluginKey'
 
@@ -77,6 +79,12 @@ const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute =
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRouteImport.update({
     id: '/{-$orgSlug}/policies',
     path: '/{-$orgSlug}/policies',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute =
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteImport.update({
+    id: '/{-$orgSlug}/scripts',
+    path: '/{-$orgSlug}/scripts',
     getParentRoute: () => rootRouteImport,
   } as any)
 const SecretsRoute = SecretsRouteImport.update({
@@ -145,6 +153,15 @@ const ResumeDotexecutionIdRoute = ResumeDotexecutionIdRouteImport.update({
   path: '/{-$orgSlug}/resume/$executionId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute =
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRouteImport.update(
+    {
+      id: '/$scriptName',
+      path: '/$scriptName',
+      getParentRoute: () =>
+        DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute,
+    } as any,
+  )
 const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute =
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRouteImport.update(
     {
@@ -172,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/{-$orgSlug}/billing': typeof BillingRoute
   '/{-$orgSlug}/org': typeof OrgRoute
   '/{-$orgSlug}/policies': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute
+  '/{-$orgSlug}/scripts': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren
   '/{-$orgSlug}/secrets': typeof SecretsRoute
   '/{-$orgSlug}/toolkits': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteWithChildren
   '/{-$orgSlug}/tools': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRoute
@@ -183,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/{-$orgSlug}/integrations/$namespace': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotnamespaceRoute
   '/{-$orgSlug}/integrations/browse': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotbrowseRoute
   '/{-$orgSlug}/resume/$executionId': typeof ResumeDotexecutionIdRoute
+  '/{-$orgSlug}/scripts/$scriptName': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute
   '/{-$orgSlug}/toolkits/$toolkitSlug': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute
   '/{-$orgSlug}/integrations/add/$pluginKey': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotaddDotpluginKeyRoute
 }
@@ -195,6 +214,7 @@ export interface FileRoutesByTo {
   '/{-$orgSlug}/billing': typeof BillingRoute
   '/{-$orgSlug}/org': typeof OrgRoute
   '/{-$orgSlug}/policies': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute
+  '/{-$orgSlug}/scripts': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren
   '/{-$orgSlug}/secrets': typeof SecretsRoute
   '/{-$orgSlug}/toolkits': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteWithChildren
   '/{-$orgSlug}/tools': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRoute
@@ -206,6 +226,7 @@ export interface FileRoutesByTo {
   '/{-$orgSlug}/integrations/$namespace': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotnamespaceRoute
   '/{-$orgSlug}/integrations/browse': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotbrowseRoute
   '/{-$orgSlug}/resume/$executionId': typeof ResumeDotexecutionIdRoute
+  '/{-$orgSlug}/scripts/$scriptName': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute
   '/{-$orgSlug}/toolkits/$toolkitSlug': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute
   '/{-$orgSlug}/integrations/add/$pluginKey': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotaddDotpluginKeyRoute
 }
@@ -219,6 +240,7 @@ export interface FileRoutesById {
   '/{-$orgSlug}/billing': typeof BillingRoute
   '/{-$orgSlug}/org': typeof OrgRoute
   '/{-$orgSlug}/policies': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute
+  '/{-$orgSlug}/scripts': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren
   '/{-$orgSlug}/secrets': typeof SecretsRoute
   '/{-$orgSlug}/toolkits': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteWithChildren
   '/{-$orgSlug}/tools': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRoute
@@ -230,6 +252,7 @@ export interface FileRoutesById {
   '/{-$orgSlug}/integrations/$namespace': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotnamespaceRoute
   '/{-$orgSlug}/integrations/browse': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotbrowseRoute
   '/{-$orgSlug}/resume/$executionId': typeof ResumeDotexecutionIdRoute
+  '/{-$orgSlug}/scripts/$scriptName': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute
   '/{-$orgSlug}/toolkits/$toolkitSlug': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute
   '/{-$orgSlug}/integrations/add/$pluginKey': typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesIntegrationsDotaddDotpluginKeyRoute
 }
@@ -244,6 +267,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/billing'
     | '/{-$orgSlug}/org'
     | '/{-$orgSlug}/policies'
+    | '/{-$orgSlug}/scripts'
     | '/{-$orgSlug}/secrets'
     | '/{-$orgSlug}/toolkits'
     | '/{-$orgSlug}/tools'
@@ -255,6 +279,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/integrations/$namespace'
     | '/{-$orgSlug}/integrations/browse'
     | '/{-$orgSlug}/resume/$executionId'
+    | '/{-$orgSlug}/scripts/$scriptName'
     | '/{-$orgSlug}/toolkits/$toolkitSlug'
     | '/{-$orgSlug}/integrations/add/$pluginKey'
   fileRoutesByTo: FileRoutesByTo
@@ -267,6 +292,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/billing'
     | '/{-$orgSlug}/org'
     | '/{-$orgSlug}/policies'
+    | '/{-$orgSlug}/scripts'
     | '/{-$orgSlug}/secrets'
     | '/{-$orgSlug}/toolkits'
     | '/{-$orgSlug}/tools'
@@ -278,6 +304,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/integrations/$namespace'
     | '/{-$orgSlug}/integrations/browse'
     | '/{-$orgSlug}/resume/$executionId'
+    | '/{-$orgSlug}/scripts/$scriptName'
     | '/{-$orgSlug}/toolkits/$toolkitSlug'
     | '/{-$orgSlug}/integrations/add/$pluginKey'
   id:
@@ -290,6 +317,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/billing'
     | '/{-$orgSlug}/org'
     | '/{-$orgSlug}/policies'
+    | '/{-$orgSlug}/scripts'
     | '/{-$orgSlug}/secrets'
     | '/{-$orgSlug}/toolkits'
     | '/{-$orgSlug}/tools'
@@ -301,6 +329,7 @@ export interface FileRouteTypes {
     | '/{-$orgSlug}/integrations/$namespace'
     | '/{-$orgSlug}/integrations/browse'
     | '/{-$orgSlug}/resume/$executionId'
+    | '/{-$orgSlug}/scripts/$scriptName'
     | '/{-$orgSlug}/toolkits/$toolkitSlug'
     | '/{-$orgSlug}/integrations/add/$pluginKey'
   fileRoutesById: FileRoutesById
@@ -314,6 +343,7 @@ export interface RootRouteChildren {
   BillingRoute: typeof BillingRoute
   OrgRoute: typeof OrgRoute
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren
   SecretsRoute: typeof SecretsRoute
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteWithChildren
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolsRoute
@@ -392,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/{-$orgSlug}/scripts': {
+      id: '/{-$orgSlug}/scripts'
+      path: '/{-$orgSlug}/scripts'
+      fullPath: '/{-$orgSlug}/scripts'
+      preLoaderRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/{-$orgSlug}/secrets': {
       id: '/{-$orgSlug}/secrets'
       path: '/{-$orgSlug}/secrets'
@@ -462,6 +499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResumeDotexecutionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/{-$orgSlug}/scripts/$scriptName': {
+      id: '/{-$orgSlug}/scripts/$scriptName'
+      path: '/$scriptName'
+      fullPath: '/{-$orgSlug}/scripts/$scriptName'
+      preLoaderRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRouteImport
+      parentRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute
+    }
     '/{-$orgSlug}/toolkits/$toolkitSlug': {
       id: '/{-$orgSlug}/toolkits/$toolkitSlug'
       path: '/$toolkitSlug'
@@ -494,6 +538,21 @@ const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesArtifactsRouteWithChildren =
     DotDotDotDotDotDotDotDotPackagesReactSrcRoutesArtifactsRouteChildren,
   )
 
+interface DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteChildren {
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute
+}
+
+const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteChildren: DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteChildren =
+  {
+    DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute:
+      DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsDotscriptNameRoute,
+  }
+
+const DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren =
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute._addFileChildren(
+    DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteChildren,
+  )
+
 interface DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteChildren {
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute: typeof DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsDottoolkitSlugRoute
 }
@@ -520,6 +579,8 @@ const rootRouteChildren: RootRouteChildren = {
   OrgRoute: OrgRoute,
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute:
     DotDotDotDotDotDotDotDotPackagesReactSrcRoutesPoliciesRoute,
+  DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRoute:
+    DotDotDotDotDotDotDotDotPackagesReactSrcRoutesScriptsRouteWithChildren,
   SecretsRoute: SecretsRoute,
   DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRoute:
     DotDotDotDotDotDotDotDotPackagesReactSrcRoutesToolkitsRouteWithChildren,

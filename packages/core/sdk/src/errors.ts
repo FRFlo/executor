@@ -4,6 +4,7 @@ import { ElicitationDeclinedError } from "./elicitation";
 import type { StorageFailure } from "./fuma-runtime";
 import {
   ArtifactId,
+  ScriptName,
   ConnectionName,
   IntegrationSlug,
   Owner,
@@ -280,6 +281,31 @@ export class ArtifactNotFoundError extends Schema.TaggedErrorClass<ArtifactNotFo
 }
 
 // ---------------------------------------------------------------------------
+// Scripts
+// ---------------------------------------------------------------------------
+
+/** No script with this name is visible to the bound owner scope. The name is a
+ *  plain string: a caller may have asked for one that was never valid. */
+export class ScriptNotFoundError extends Schema.TaggedErrorClass<ScriptNotFoundError>()(
+  "ScriptNotFoundError",
+  { name: Schema.String },
+) {
+  override get message(): string {
+    return `Script not found: ${this.name}`;
+  }
+}
+
+/** Creating a script never overwrites one that already has the name. */
+export class ScriptAlreadyExistsError extends Schema.TaggedErrorClass<ScriptAlreadyExistsError>()(
+  "ScriptAlreadyExistsError",
+  { name: ScriptName },
+) {
+  override get message(): string {
+    return `Script already exists: ${this.name}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Union — the failure channel of `execute`.
 // ---------------------------------------------------------------------------
 
@@ -302,4 +328,6 @@ export type ExecuteError =
 export type ExecutorError =
   | ExecuteError
   | IntegrationRemovalNotAllowedError
-  | ArtifactNotFoundError;
+  | ArtifactNotFoundError
+  | ScriptNotFoundError
+  | ScriptAlreadyExistsError;

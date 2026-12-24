@@ -76,6 +76,7 @@ export const makeMcpBuildServer =
         createExecutorMcpServer({
           engine,
           artifacts: executor.artifacts,
+          scripts: executor.scripts,
           connections: executor.connections,
           tools: executor.tools,
           integrations: executor.integrations,

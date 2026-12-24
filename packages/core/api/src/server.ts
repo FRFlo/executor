@@ -13,6 +13,7 @@ export {
   OAuthHandlers,
   PoliciesHandlers,
   ArtifactsHandlers,
+  ScriptsHandlers,
   ExecutionsHandlers,
 } from "./handlers";
 export {

@@ -55,6 +55,7 @@ export const defaultShellNavItems: ReadonlyArray<ShellNavItem> = [
   { to: "/policies", label: "Policies" },
   { to: "/toolkits", label: "Toolkits" },
   { to: "/artifacts", label: "Artifacts" },
+  { to: "/scripts", label: "Scripts" },
 ];
 
 /** Canonical public docs (Mintlify). Same-origin on cloud (executor.sh proxies

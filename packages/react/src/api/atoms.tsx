@@ -174,6 +174,20 @@ export const artifactAtom = Atom.family((artifactId: ArtifactId) =>
   }),
 );
 
+export const scriptsAtom = ExecutorApiClient.query("scripts", "list", {
+  timeToLive: "30 seconds",
+  reactivityKeys: [ReactivityKey.scripts],
+});
+
+/** One script, with the source and input schema the list leaves out. */
+export const scriptAtom = Atom.family((scriptName: string) =>
+  ExecutorApiClient.query("scripts", "get", {
+    params: { scriptName },
+    timeToLive: "30 seconds",
+    reactivityKeys: [ReactivityKey.scripts],
+  }),
+);
+
 // ---------------------------------------------------------------------------
 // Mutation atoms — reactivityKeys must be passed at call site (effect-atom
 // does not accept them at definition time). See `reactivity-keys.tsx` for the
@@ -556,6 +570,16 @@ export const removeArtifactOptimistic = artifactsOptimisticAtom.pipe(
     reducer: (current, arg: { readonly params: { readonly artifactId: ArtifactId } }) =>
       AsyncResult.map(current, (rows) => rows.filter((row) => row.id !== arg.params.artifactId)),
     fn: removeArtifact,
+  }),
+);
+
+export const scriptsOptimisticAtom = Atom.optimistic(scriptsAtom);
+
+export const removeScriptOptimistic = scriptsOptimisticAtom.pipe(
+  Atom.optimisticFn({
+    reducer: (current, arg: { readonly params: { readonly scriptName: string } }) =>
+      AsyncResult.map(current, (rows) => rows.filter((row) => row.name !== arg.params.scriptName)),
+    fn: ExecutorApiClient.mutation("scripts", "remove"),
   }),
 );
 

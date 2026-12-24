@@ -4,6 +4,7 @@ import type {
   Executor,
   InvokeOptions,
   Integration,
+  Script,
   ToolError,
   Tool,
   ToolSchemaView,
@@ -11,6 +12,7 @@ import type {
 import {
   annotateToolResultOutcome,
   authToolFailure,
+  buildToolTypeScriptPreview,
   isUserActionableError,
   isToolResult,
   ToolResult,
@@ -19,6 +21,7 @@ import {
 } from "@executor-js/sdk/core";
 import type { SandboxToolInvoker } from "@executor-js/codemode-core";
 import { ExecutionToolError } from "./errors";
+import { SCRIPTS_NAMESPACE, scriptNameFromPath, scriptPath } from "./script-path";
 
 const OPAQUE_DEFECT_MESSAGE = "Internal tool error";
 const TOOL_DESCRIBE_SUGGESTION_LIMIT = 5;
@@ -672,7 +675,11 @@ const scoreToolMatch = (tool: SearchableTool, query: string): ToolDiscoveryResul
 
 /** What `tools.search()` calls inside the sandbox. */
 export const searchTools = Effect.fn("executor.tools.search")(function* (
-  executor: { readonly tools: Pick<Executor["tools"], "list"> },
+  executor: {
+    readonly tools: Pick<Executor["tools"], "list">;
+    /** Omitted by surfaces that cannot run scripts, such as passthrough. */
+    readonly scripts?: Pick<Executor["scripts"], "list">;
+  },
   query: string,
   limit = 12,
   options?: { readonly namespace?: string; readonly offset?: number },
@@ -710,7 +717,27 @@ export const searchTools = Effect.fn("executor.tools.search")(function* (
         }),
     ),
   );
-  const searchable = all.map(toSearchableTool);
+  const scripts = executor.scripts
+    ? yield* executor.scripts
+        .list()
+        .pipe(
+          Effect.mapError(
+            (cause) =>
+              new ExecutionToolError({ message: "Failed to list scripts for search", cause }),
+          ),
+        )
+    : [];
+  const searchable = [
+    ...all.map(toSearchableTool),
+    ...scripts.map(
+      (script): SearchableTool => ({
+        path: scriptPath(script.name),
+        integration: SCRIPTS_NAMESPACE,
+        name: script.name,
+        description: script.description,
+      }),
+    ),
+  ];
 
   // An empty query WITH a namespace is enumeration, not search: there is no
   // ranking signal, so the namespace's whole catalog comes back sorted by
@@ -740,7 +767,7 @@ export const searchTools = Effect.fn("executor.tools.search")(function* (
   const page = paginate(ranked, offset, limit);
 
   yield* Effect.annotateCurrentSpan({
-    "executor.search.candidate_count": all.length,
+    "executor.search.candidate_count": searchable.length,
     "executor.search.match_count": ranked.length,
     "executor.search.result_count": page.items.length,
     "executor.search.has_more": page.hasMore,
@@ -836,6 +863,20 @@ export const listExecutorIntegrations = Effect.fn("executor.integrations.list")(
   return page;
 });
 
+const describeScript = (path: string, script: Script): Effect.Effect<DescribedTool> =>
+  Effect.promise(() =>
+    buildToolTypeScriptPreview({ inputSchema: script.inputSchema ?? {}, defs: new Map() }),
+  ).pipe(
+    Effect.map((preview) => ({
+      path,
+      name: script.name,
+      description: script.description,
+      inputTypeScript: preview.inputTypeScript,
+      outputTypeScript: wrapOutputTypeScript(),
+      typeScriptDefinitions: withToolResultDefinitions(preview.typeScriptDefinitions),
+    })),
+  );
+
 /** What `tools.describe.tool()` calls inside the sandbox. */
 export const describeTool = Effect.fn("executor.tools.describe")(function* (
   executor: Executor,
@@ -845,6 +886,14 @@ export const describeTool = Effect.fn("executor.tools.describe")(function* (
 
   const builtin = BUILTIN_TOOL_DESCRIPTIONS.get(path);
   if (builtin) return builtin;
+
+  const scriptName = scriptNameFromPath(path);
+  if (scriptName !== undefined) {
+    const script = yield* executor.scripts
+      .get(scriptName)
+      .pipe(Effect.catchTag("ScriptNotFoundError", () => Effect.succeed(null)));
+    if (script !== null) return yield* describeScript(path, script);
+  }
 
   const address = pathToAddress(path);
 

@@ -38,6 +38,7 @@ export {
 } from "./oauth-popup";
 export { PoliciesApi } from "./policies/api";
 export { ArtifactsApi } from "./artifacts/api";
+export { ScriptsApi } from "./scripts/api";
 export {
   AccountApi,
   AccountHttpApi,

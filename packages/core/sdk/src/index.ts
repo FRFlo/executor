@@ -59,6 +59,9 @@ export {
   ElicitationId,
   PolicyId,
   ArtifactId,
+  ScriptName,
+  SCRIPT_NAME_PATTERN,
+  isScriptName,
   Tenant,
   Subject,
   Owner,
@@ -81,6 +84,8 @@ export {
   CredentialProviderNotRegisteredError,
   CredentialResolutionError,
   ArtifactNotFoundError,
+  ScriptNotFoundError,
+  ScriptAlreadyExistsError,
   isUserActionableError,
   type ExecuteError,
   type ExecutorError,
@@ -165,6 +170,7 @@ export {
   type DefinitionRow,
   type ToolPolicyRow,
   type ArtifactRow,
+  type ScriptRow,
   type PluginStorageRow,
   type BlobRow,
   type ToolPolicyAction,
@@ -222,6 +228,18 @@ export {
   type SetArtifactPreviewInput,
 } from "./artifact";
 export { sanitizeArtifactPreviewMarkup, ARTIFACT_PREVIEW_MARKUP_LIMIT } from "./artifact-preview";
+
+// Scripts — saved `execute` code.
+export {
+  rowToScript,
+  rowToScriptSummary,
+  ScriptInputSchema,
+  type Script,
+  type ScriptSummary,
+  type CreateScriptInput,
+  type UpdateScriptInput,
+  type RemoveScriptInput,
+} from "./script";
 
 // Elicitation.
 export {

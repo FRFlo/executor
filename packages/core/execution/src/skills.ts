@@ -54,6 +54,7 @@ const EXECUTE_SKILL_BODY = [
   "- `return` is only for ordinary structured data. Returning a `ToolFile`, a `ToolResult`, an MCP content block, or a bare base64 string does not emit content to the MCP client.",
   "- Some providers, including Gmail, return attachment bytes as a `ToolFile` with no public URL to hand off — the bytes themselves are the payload, so `emit(result.data)` to display it, or pass its base64 `data` as another tool's `bodyBase64` to forward it.",
   "- If `tools.search()` returns `hasMore: true` and you didn't find what you need, fetch the next page: `tools.search({ query, offset: nextOffset, limit })`.",
+  '- Before writing code for a task that may recur, look for a saved script: `tools.search({ namespace: "scripts", query })`. Run one with `tools.scripts.<name>(args)`.',
   "- Always use the full address when calling tools: `tools.<integration>.<owner>.<connection>.<tool>(args)`. The `path` returned by `tools.search()` / `tools.describe.tool()` is already the exact path under `tools` — call `tools[path]` rather than guessing segments.",
   "- The `tools` object is a lazy proxy — enumerating it (`Object.keys(tools)`, spread, `for...in`) throws. Use `tools.search()` or `tools.executor.coreTools.connections.list({})` instead.",
   '- Pass an object to system tools, e.g. `tools.search({ query: "..." })`, `tools.executor.coreTools.connections.list({})`, and `tools.describe.tool({ path })`.',
@@ -70,6 +71,53 @@ export const EXECUTE_SKILL: Skill = {
   summary:
     "How to call integrations from the execute sandbox: search the catalog, read a tool's shape, call it, emit results, and resume paused runs.",
   body: EXECUTE_SKILL_BODY,
+};
+
+const SCRIPTS_SKILL_BODY = [
+  "# scripts",
+  "",
+  "A script is `execute` code saved under a name. Save one when the same code will be useful again; run it instead of writing the code a second time.",
+  "",
+  "## Save one",
+  "",
+  "1. Write the code and run it with `execute` until it works.",
+  "2. Replace the values that change between runs with fields of `args`.",
+  "3. Call `create-script` with the code, a description of what it does, and an `inputSchema` for `args`.",
+  "",
+  "```",
+  'name: "open_issues"',
+  'description: "List the open issues of a GitHub repository, titles only"',
+  'inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" } }, required: ["owner", "repo"] }',
+  "code:",
+  '  const result = await tools.github.user.main.issues.list({ owner: args.owner, repo: args.repo, state: "open" });',
+  "  if (!result.ok) throw new Error(result.error.message);",
+  "  return result.data.map((issue) => issue.title);",
+  "```",
+  "",
+  "Code written as a function, `async ({ owner, repo }) => { ... }`, receives the same object.",
+  "",
+  "## Run one",
+  "",
+  '- `run-script({ name: "open_issues", args: { owner, repo } })` returns what the script returned.',
+  "- Inside `execute`, or inside another script: `const result = await tools.scripts.open_issues({ owner, repo });`. It answers like any tool, `{ ok: true, data }` or `{ ok: false, error }`.",
+  '- `tools.search()` finds scripts beside other tools (`namespace: "scripts"` lists them all) and `tools.describe.tool({ path: "scripts.open_issues" })` gives the input type.',
+  "",
+  "## Rules",
+  "",
+  "- Saving a script grants nothing. Each tool it calls follows the same policies as in `execute`, and one that needs approval pauses the run every time; continue it with `resume`.",
+  "- Arguments are checked against `inputSchema` before the code runs. Schema `default` values are not filled in: write `args.limit ?? 20`.",
+  "- Without an `inputSchema`, arguments are not checked.",
+  "- A script cannot call itself, directly or through another script, and calls nest at most 5 deep.",
+  "- Scripts name full connection addresses, like `execute` code. If a connection is renamed or removed, edit the script.",
+  "- Never put credentials in the code. Connections hold them.",
+  "- The name is the address, so it cannot be changed. To rename, create a new script and delete the old one.",
+].join("\n");
+
+export const SCRIPTS_SKILL: Skill = {
+  name: "scripts",
+  summary:
+    "How to save execute code as a reusable script with parameters, run it, and call it from other code.",
+  body: SCRIPTS_SKILL_BODY,
 };
 
 // The `create-artifact` how-to. Same reasoning as `execute`: the discovery-vs-render
@@ -635,6 +683,7 @@ export const ARTIFACT_STYLE_SKILL: Skill = {
 /** The full skill catalog. Hand-curated; keep it small. */
 export const SKILLS: readonly Skill[] = [
   EXECUTE_SKILL,
+  SCRIPTS_SKILL,
   CREATE_ARTIFACT_SKILL,
   ARTIFACT_STYLE_SKILL,
 ];
@@ -652,6 +701,8 @@ const ARTIFACT_SKILLS: ReadonlySet<Skill> = new Set([CREATE_ARTIFACT_SKILL, ARTI
  */
 export const skillCatalogFor = (options: {
   readonly artifacts: boolean;
+  /** Whether the session has the script tools. */
+  readonly scripts?: boolean;
   readonly discovery?: "execute" | "search-invoke";
 }): readonly Skill[] => {
   if (options.discovery === "search-invoke") {
@@ -667,7 +718,11 @@ export const skillCatalogFor = (options: {
         ]
       : [];
   }
-  return options.artifacts ? SKILLS : SKILLS.filter((skill) => !ARTIFACT_SKILLS.has(skill));
+  return SKILLS.filter(
+    (skill) =>
+      (options.artifacts || !ARTIFACT_SKILLS.has(skill)) &&
+      (options.scripts === true || skill !== SCRIPTS_SKILL),
+  );
 };
 
 /** Look up a skill by its exact name within a session's catalog. */

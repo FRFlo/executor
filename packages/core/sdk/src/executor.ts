@@ -53,6 +53,7 @@ import {
 import type { HealthCheckCandidate } from "./health-check";
 import {
   ARTIFACT_SUMMARY_COLUMNS,
+  SCRIPT_SUMMARY_COLUMNS,
   coreSchema,
   isToolPolicyAction,
   TOOL_INVOCATION_COLUMNS,
@@ -60,6 +61,7 @@ import {
   type CoreSchema,
   type IntegrationRow,
   type OAuthClientRow,
+  type ScriptRow,
   type ToolInvocationRow,
   type ToolRow,
   type ToolPolicyRow,
@@ -97,6 +99,15 @@ import {
   type SetArtifactPreviewInput,
 } from "./artifact";
 import {
+  rowToScript,
+  rowToScriptSummary,
+  type CreateScriptInput,
+  type RemoveScriptInput,
+  type Script,
+  type ScriptSummary,
+  type UpdateScriptInput,
+} from "./script";
+import {
   ArtifactNotFoundError,
   ConnectionAlreadyExistsError,
   ConnectionNotFoundError,
@@ -108,6 +119,8 @@ import {
   NoHandlerError,
   OrgWriteDeniedError,
   PluginNotLoadedError,
+  ScriptAlreadyExistsError,
+  ScriptNotFoundError,
   ToolBlockedError,
   ToolInvocationError,
   ToolNotFoundError,
@@ -520,6 +533,23 @@ export type Executor<TPlugins extends readonly AnyPlugin[] = readonly []> = {
     readonly setPreview: (
       input: SetArtifactPreviewInput,
     ) => Effect.Effect<void, ArtifactNotFoundError | StorageFailure>;
+  };
+
+  /** Saved `execute` scripts, visible to the bound owner scope. These only
+   *  store source; running one is the execution engine's job. */
+  readonly scripts: {
+    /** Newest first, without source or input schema. */
+    readonly list: () => Effect.Effect<readonly ScriptSummary[], StorageFailure>;
+    readonly get: (name: string) => Effect.Effect<Script, ScriptNotFoundError | StorageFailure>;
+    readonly create: (
+      input: CreateScriptInput,
+    ) => Effect.Effect<Script, ScriptAlreadyExistsError | StorageFailure>;
+    readonly update: (
+      input: UpdateScriptInput,
+    ) => Effect.Effect<Script, ScriptNotFoundError | StorageFailure>;
+    readonly remove: (
+      input: RemoveScriptInput,
+    ) => Effect.Effect<void, ScriptNotFoundError | StorageFailure>;
   };
 
   /**
@@ -6325,6 +6355,100 @@ export const createExecutor = <const TPlugins extends readonly AnyPlugin[] = rea
       core.deleteMany("artifact", { where: artifactById(input.id) });
 
     // ------------------------------------------------------------------
+    // Scripts — saved `execute` code, owner-scoped like artifacts.
+    // ------------------------------------------------------------------
+
+    const scriptsList = (): Effect.Effect<readonly ScriptSummary[], StorageFailure> =>
+      core
+        .findMany("script", {
+          orderBy: [
+            ["updated_at", "desc"],
+            ["name", "asc"],
+          ],
+          select: SCRIPT_SUMMARY_COLUMNS,
+        })
+        .pipe(Effect.map((rows) => rows.map(rowToScriptSummary)));
+
+    // The caller's own row wins over an org row of the same name. Writes then
+    // name that row's owner too, since a name alone can match both tiers.
+    const scriptRow = (
+      name: string,
+    ): Effect.Effect<ScriptRow, ScriptNotFoundError | StorageFailure> =>
+      Effect.gen(function* () {
+        const row = yield* core.findFirst("script", {
+          where: (b: AnyCb) => b("name", "=", name),
+          orderBy: [["owner", "desc"]],
+        });
+        return row ?? (yield* new ScriptNotFoundError({ name }));
+      });
+
+    const scriptByOwner =
+      (row: ScriptRow): CoreWhere =>
+      (b: AnyCb) =>
+        b.and(byOwner(row.owner as Owner)(b), b("name", "=", row.name));
+
+    const scriptsGet = (
+      name: string,
+    ): Effect.Effect<Script, ScriptNotFoundError | StorageFailure> =>
+      scriptRow(name).pipe(Effect.map(rowToScript));
+
+    const scriptsCreate = (
+      input: CreateScriptInput,
+    ): Effect.Effect<Script, ScriptAlreadyExistsError | StorageFailure> =>
+      Effect.gen(function* () {
+        yield* requireUserSubject("user");
+        const keys = yield* Effect.try({
+          try: () => ownedKeys("user"),
+          catch: (cause) => storageFailureFromUnknown("invalid owner", cause),
+        });
+        const existing = yield* core.findFirst("script", {
+          where: (b: AnyCb) => b("name", "=", input.name),
+        });
+        if (existing) return yield* new ScriptAlreadyExistsError({ name: input.name });
+        const now = new Date();
+        const created = yield* core.create("script", {
+          tenant: keys.tenant,
+          owner: keys.owner,
+          subject: keys.subject,
+          name: input.name,
+          description: input.description,
+          input_schema: input.inputSchema ?? null,
+          code: input.code,
+          created_at: now,
+          updated_at: now,
+        });
+        return rowToScript(created);
+      });
+
+    const scriptsUpdate = (
+      input: UpdateScriptInput,
+    ): Effect.Effect<Script, ScriptNotFoundError | StorageFailure> =>
+      Effect.gen(function* () {
+        const existing = yield* scriptRow(input.name);
+        const set = {
+          ...(input.description === undefined ? {} : { description: input.description }),
+          ...(input.code === undefined ? {} : { code: input.code }),
+          ...(input.inputSchema === undefined ? {} : { input_schema: input.inputSchema }),
+          updated_at: new Date(),
+        };
+        yield* core.updateMany("script", {
+          where: scriptByOwner(existing),
+          set,
+        });
+        return rowToScript({ ...existing, ...set });
+      });
+
+    const scriptsRemove = (
+      input: RemoveScriptInput,
+    ): Effect.Effect<void, ScriptNotFoundError | StorageFailure> =>
+      Effect.gen(function* () {
+        const existing = yield* scriptRow(input.name);
+        yield* core.deleteMany("script", {
+          where: scriptByOwner(existing),
+        });
+      });
+
+    // ------------------------------------------------------------------
     // Elicitation
     // ------------------------------------------------------------------
 
@@ -7313,6 +7437,13 @@ export const createExecutor = <const TPlugins extends readonly AnyPlugin[] = rea
         rename: artifactsRename,
         remove: artifactsRemove,
         setPreview: artifactsSetPreview,
+      },
+      scripts: {
+        list: scriptsList,
+        get: scriptsGet,
+        create: scriptsCreate,
+        update: scriptsUpdate,
+        remove: scriptsRemove,
       },
       pendingApprovals,
       execute,

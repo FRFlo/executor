@@ -91,6 +91,7 @@ import {
   passthroughInstructions,
   SEARCH_INVOKE_SKILL,
 } from "./passthrough-tools";
+import { registerScriptTools, type McpScriptsPort } from "./script-tools";
 import type { McpToolMode } from "./browser-approval";
 import type { McpClientManifest, McpClientRequest } from "./in-memory-client-bridge";
 
@@ -318,6 +319,11 @@ type SharedMcpServerConfig = {
    * whole `Executor` across this boundary.
    */
   readonly artifacts?: McpArtifactsPort;
+  /**
+   * The scoped executor's saved scripts. Absent means no script tools. Not
+   * served in passthrough mode, which exposes no way to run code.
+   */
+  readonly scripts?: McpScriptsPort;
   /**
    * The caller's saved connections, for the search/invoke account inventory
    * and binding artifact integration roles at create time. Structurally satisfied by `executor.connections`; hosts pass
@@ -1614,7 +1620,10 @@ export const createExecutorMcpServer = <E extends Cause.YieldableError>(
               discovery: "search-invoke",
             }),
           ]
-        : skillCatalogFor({ artifacts: artifactsEnabled });
+        : skillCatalogFor({
+            artifacts: artifactsEnabled,
+            scripts: config.scripts !== undefined,
+          });
     // Per-integration search tools are off unless this connection opted in
     // (`?search_tools=true`).
     const searchToolsEnabled = config.searchToolsEnabled ?? false;
@@ -2147,7 +2156,7 @@ export const createExecutorMcpServer = <E extends Cause.YieldableError>(
           description: passthrough
             ? 'Documentation for this server only, not harness or project skills. Call with no name to list guides, or skills({ name: "search-invoke" }) for account discovery, tool search, invocation, and pagination.'
             : [
-                "Documentation for THIS server's own tools. Not a general skill reader: it serves a short, fixed set of how-to docs about using `execute` and artifacts here, and it cannot reach your harness's skills, a SKILL.md on disk, or any user- or project-authored skill. The argument is a name from its own catalog, never a path or an outside skill's id.",
+                "Documentation for THIS server's own tools. Not a general skill reader: it serves a short, fixed set of how-to docs about using `execute`, scripts and artifacts here, and it cannot reach your harness's skills, a SKILL.md on disk, or any user- or project-authored skill. The argument is a name from its own catalog, never a path or an outside skill's id.",
                 "These docs hold the long-form guidance that would otherwise bloat another tool's always-loaded description.",
                 'Call `skills({ name: "execute" })` for the full guide to writing code for the `execute` tool (search the catalog, call tools, emit results, resume paused runs).',
                 "Call with no name to list the few docs available.",
@@ -2237,6 +2246,15 @@ export const createExecutorMcpServer = <E extends Cause.YieldableError>(
           attributes: { "mcp.tool.name": "resume" },
         }),
       );
+
+    if (!passthrough && config.scripts) {
+      yield* registerScriptTools<McpRequestJoinKeys>(
+        server,
+        config.scripts,
+        executeCode,
+        runToolEffect,
+      );
+    }
 
     // --- per-integration search tools (opt-in, `?search_tools=true`) ---
     //

@@ -46,6 +46,8 @@ export const CONSOLE_ROUTE_PATHS = [
   "/toolkits/$toolkitSlug",
   "/artifacts",
   "/artifacts/$artifactId",
+  "/scripts",
+  "/scripts/$scriptName",
   "/resume/$executionId",
   "/plugins/$pluginId/$",
 ] as const;
@@ -91,6 +93,8 @@ export const consoleRoutes = (options: ConsoleRoutesOptions): Array<VirtualRoute
     ["/toolkits/$toolkitSlug", route("/toolkits/$toolkitSlug", file("toolkits.$toolkitSlug.tsx"))],
     ["/artifacts", route("/artifacts", file("artifacts.tsx"))],
     ["/artifacts/$artifactId", route("/artifacts/$artifactId", file("artifacts.$artifactId.tsx"))],
+    ["/scripts", route("/scripts", file("scripts.tsx"))],
+    ["/scripts/$scriptName", route("/scripts/$scriptName", file("scripts.$scriptName.tsx"))],
     ["/resume/$executionId", route("/resume/$executionId", file("resume.$executionId.tsx"))],
     ["/plugins/$pluginId/$", route("/plugins/$pluginId/$", file("plugins.$pluginId.$.tsx"))],
   ];

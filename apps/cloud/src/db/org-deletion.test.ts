@@ -37,6 +37,7 @@ import {
   oauth_client,
   oauth_session,
   plugin_storage,
+  script,
   subject,
   tool,
   tool_policy,
@@ -159,6 +160,17 @@ const seedTenant = async (db: DrizzleDb, tenant: string, tag: string) => {
     subject: "s",
   });
 
+  await db.insert(script).values({
+    name: `script_${tag}`,
+    description: "Saved script",
+    code: "return 1;",
+    created_at: now,
+    updated_at: now,
+    tenant,
+    owner: "o",
+    subject: "s",
+  });
+
   const orgNs = `o:${tenant}/plugin`;
   const userNs = `u:${tenant}:subject/plugin`;
   await db.insert(blob).values({
@@ -186,6 +198,7 @@ const TENANT_TABLES = [
   plugin_storage,
   subject,
   artifact,
+  script,
 ] as const;
 
 // Tables that are NOT purged by org id, each with the reason it is exempt. Any

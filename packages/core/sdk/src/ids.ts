@@ -63,6 +63,21 @@ export type PolicyId = typeof PolicyId.Type;
 export const ArtifactId = Schema.String.pipe(Schema.brand("ArtifactId"));
 export type ArtifactId = typeof ArtifactId.Type;
 
+/** Script names are written as `tools.scripts.<name>`, so they are plain
+ *  identifiers. */
+export const SCRIPT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+/** The sandbox proxy answers `undefined` for `then` (so awaiting it is safe),
+ *  which would leave a script of that name uncallable. */
+export const isScriptName = (name: string): boolean =>
+  SCRIPT_NAME_PATTERN.test(name) && name !== "then";
+
+/** A saved script's name, unique within its owner partition. */
+export const ScriptName = Schema.String.check(Schema.makeFilter(isScriptName)).pipe(
+  Schema.brand("ScriptName"),
+);
+export type ScriptName = typeof ScriptName.Type;
+
 /**
  * The isolation partition (the org/workspace). Owns the catalog and namespaces
  * every connection. The executor is bound to one; `owner: "org"` files at this

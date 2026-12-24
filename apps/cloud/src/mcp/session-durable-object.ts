@@ -405,6 +405,7 @@ export class McpSessionDOSqlite extends McpAgentSessionDOBase<Env, CloudSessionD
         engine,
         description,
         artifacts: executor.artifacts,
+        scripts: executor.scripts,
         connections: executor.connections,
         tools: executor.tools,
         integrations: executor.integrations,

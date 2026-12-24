@@ -11,6 +11,7 @@
 // Branded ids + the owner literal.
 export {
   ArtifactId,
+  ScriptName,
   AuthTemplateSlug,
   ConnectionAddress,
   ConnectionName,
@@ -66,6 +67,7 @@ export {
   CredentialProviderNotRegisteredError,
   CredentialResolutionError,
   ArtifactNotFoundError,
+  ScriptNotFoundError,
   isUserActionableError,
   type ExecuteError,
   type ExecutorError,
@@ -119,6 +121,9 @@ export type {
   SetArtifactPreviewInput,
 } from "./artifact";
 export { ARTIFACT_PREVIEW_MARKUP_LIMIT } from "./artifact-preview";
+
+export { ScriptInputSchema } from "./script";
+export type { Script, ScriptSummary } from "./script";
 
 // Schema-side views + onboarding autodetect.
 export { ToolSchemaView, IntegrationDetectionResult } from "./types";

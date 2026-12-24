@@ -53,7 +53,14 @@ describe("skills registry", () => {
   });
 
   it("serves the full catalog to a session that opted in to artifacts", () => {
-    expect(skillCatalogFor({ artifacts: true })).toEqual(SKILLS);
+    expect(skillCatalogFor({ artifacts: true, scripts: true })).toEqual(SKILLS);
+  });
+
+  it("offers the scripts guide only to a session with the script tools", () => {
+    expect(findSkill("scripts", skillCatalogFor({ artifacts: true }))).toBeUndefined();
+    expect(
+      findSkill("scripts", skillCatalogFor({ artifacts: false, scripts: true })),
+    ).toBeDefined();
   });
 });
 

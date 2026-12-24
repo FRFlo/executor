@@ -27,6 +27,7 @@ export {
 } from "./skills";
 export { PROVIDED_GLOBAL_NAMES } from "./provided-globals";
 export { ExecutionToolError } from "./errors";
+export { jsonValueSource, scriptCodeProblem, scriptInputSchemaProblem } from "./scripts";
 export {
   defaultToolDiscoveryProvider,
   makeExecutorToolInvoker,

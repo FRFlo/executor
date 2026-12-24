@@ -43,6 +43,7 @@
     "typecheck:slow": "bunx tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@cfworker/json-schema": "^4.1.1",
     "@executor-js/codemode-core": "workspace:*",
     "@executor-js/sdk": "workspace:*"
   },

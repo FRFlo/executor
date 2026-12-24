@@ -416,6 +416,22 @@ export const coreTables = defineTables({
     ["tenant", "owner", "subject", "id"],
   ),
 
+  // A saved `execute` script, called as `tools.scripts.<name>(args)`. Owned and
+  // scoped like `artifact`; the name is the address, so it is the key.
+  script: ownedExecutorTable(
+    "script",
+    {
+      name: keyColumn("name"),
+      description: textColumn("description"),
+      // JSON Schema the arguments are checked against. Null means unchecked.
+      input_schema: nullableJsonColumn("input_schema"),
+      code: textColumn("code"),
+      created_at: dateColumn("created_at"),
+      updated_at: dateColumn("updated_at"),
+    },
+    ["tenant", "owner", "subject", "name"],
+  ),
+
   // Host-owned plugin storage (shared `plugin_storage` table, owner-scoped).
   plugin_storage: ownedExecutorTable(
     "plugin_storage",
@@ -492,6 +508,16 @@ export const ARTIFACT_SUMMARY_COLUMNS = [
 ] as const satisfies readonly (keyof ArtifactRow)[];
 /** The artifact-row projection {@link ARTIFACT_SUMMARY_COLUMNS} selects. */
 export type ArtifactSummaryRow = Pick<ArtifactRow, (typeof ARTIFACT_SUMMARY_COLUMNS)[number]>;
+export type ScriptRow = FumaRow<CoreSchema["script"]>;
+/** What a script list projects: no source and no input schema. */
+export const SCRIPT_SUMMARY_COLUMNS = [
+  "owner",
+  "name",
+  "description",
+  "created_at",
+  "updated_at",
+] as const satisfies readonly (keyof ScriptRow)[];
+export type ScriptSummaryRow = Pick<ScriptRow, (typeof SCRIPT_SUMMARY_COLUMNS)[number]>;
 export type PluginStorageRow = FumaRow<CoreSchema["plugin_storage"]>;
 export type BlobRow = FumaRow<CoreSchema["blob"]>;
 
